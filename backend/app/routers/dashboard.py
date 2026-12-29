@@ -13,6 +13,7 @@ from app.services.tenancy import plaid_item_ids_for_user
 router = APIRouter(tags=["dashboard"])
 
 
+#Builds a 90 day chart of zeros for users with no linked bank
 def _empty_sparkline() -> list[dict]:
     today = date.today()
     ninety_days_ago = today - timedelta(days=90)
@@ -24,6 +25,7 @@ def _empty_sparkline() -> list[dict]:
     return sparkline
 
 
+#Lists subscriptions with their forecast and latest charge
 @router.get("/subscriptions")
 async def list_subscriptions(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)
@@ -46,6 +48,7 @@ async def list_subscriptions(db: AsyncSession = Depends(get_db), user: User = De
             .order_by(Transaction.posted_date.desc())
         )
         for txn in txn_result.scalars().all():
+            #Charges are sorted newest first, so only the latest is kept
             latest_by_sub_id.setdefault(txn.subscription_id, txn)
 
     out = []
@@ -69,6 +72,7 @@ async def list_subscriptions(db: AsyncSession = Depends(get_db), user: User = De
     return out
 
 
+#Returns one subscription with its full charge history
 @router.get("/subscriptions/{subscription_id}")
 async def get_subscription(
     subscription_id: int,
@@ -77,6 +81,7 @@ async def get_subscription(
 ):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)
 
+    #Checks ownership so users can't open someone else's subscription
     sub_result = await db.execute(
         select(Subscription).where(
             Subscription.id == subscription_id,
@@ -107,6 +112,7 @@ async def get_subscription(
     }
 
 
+#Lists all transactions, or only the ones with unusual prices
 @router.get("/transactions")
 async def list_transactions(
     flagged_only: bool = False,
@@ -138,6 +144,7 @@ async def list_transactions(
     ]
 
 
+#Returns the main dashboard numbers and the 90 day spending chart
 @router.get("/stats/summary")
 async def stats_summary(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)
@@ -178,6 +185,7 @@ async def stats_summary(db: AsyncSession = Depends(get_db), user: User = Depends
         daily_totals[t.posted_date] = daily_totals.get(t.posted_date, 0.0) + abs(float(t.amount))
 
     today = date.today()
+    #Includes every day, using 0 when nothing was spent
     sparkline = []
     day = ninety_days_ago
     while day <= today:
@@ -192,12 +200,14 @@ async def stats_summary(db: AsyncSession = Depends(get_db), user: User = Depends
     }
 
 
+#Counts flagged charges per week for about 12 weeks
 @router.get("/stats/alerts-timeline")
 async def alerts_timeline(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)
 
     today = date.today()
     twelve_weeks_ago = today - timedelta(weeks=12)
+    #Moves back to Monday so every week is complete
     window_start = twelve_weeks_ago - timedelta(days=twelve_weeks_ago.weekday())
 
     weekly_counts: dict[date, int] = {}
@@ -222,6 +232,7 @@ async def alerts_timeline(db: AsyncSession = Depends(get_db), user: User = Depen
     return timeline
 
 
+#Shows the top 6 merchants by spending and groups the rest as "Other"
 @router.get("/stats/breakdown")
 async def stats_breakdown(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)

@@ -12,11 +12,13 @@ router = APIRouter(tags=["ws"])
 AUTH_TIMEOUT_SECONDS = 5
 
 
+#Sends live price alerts to the browser
 @router.websocket("/ws/alerts")
 async def alerts_socket(
     websocket: WebSocket,
     user_manager: UserManager = Depends(get_user_manager),
 ) -> None:
+    #Rejects connections from other websites
     origin = websocket.headers.get("origin")
     if origin is not None and origin != get_settings().FRONTEND_ORIGIN:
         await websocket.close(code=1008)
@@ -25,6 +27,7 @@ async def alerts_socket(
     await websocket.accept()
 
     try:
+        #The first message must contain the login token
         raw = await asyncio.wait_for(websocket.receive_text(), timeout=AUTH_TIMEOUT_SECONDS)
         token = json.loads(raw)["token"]
     except (TimeoutError, WebSocketDisconnect, ValueError, KeyError, TypeError):
@@ -40,6 +43,7 @@ async def alerts_socket(
     await manager.connect(websocket, user.id)
     await websocket.send_json({"type": "connected"})
     try:
+        #Keeps the connection open until the browser leaves
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:

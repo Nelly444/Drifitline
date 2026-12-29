@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from app.services.crypto import decrypt, encrypt
 
 
-# revision identifiers, used by Alembic.
+#Revision identifiers, used by Alembic.
 revision: str = '9c770341eb0e'
 down_revision: Union[str, Sequence[str], None] = '4d7ca3325cb8'
 branch_labels: Union[str, Sequence[str], None] = None

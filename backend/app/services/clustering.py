@@ -10,22 +10,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Merchant, Subscription, Transaction
 from app.services.merchant_matching import normalize_merchants
 
+#How close two charges must be to count as similar
 EPS = 1.0
+#Similar charges needed to form a group
 MIN_SAMPLES = 3
 MIN_GROUP_SIZE = 3
 
 
+#Turns each charge into two numbers: amount and days since the last charge
 def build_group_features(sorted_txns: list[Transaction]) -> np.ndarray:
     dates = [t.posted_date for t in sorted_txns]
     amounts = [float(t.amount) for t in sorted_txns]
 
     intervals = [(dates[i] - dates[i - 1]).days for i in range(1, len(dates))]
+    #The first charge has no previous one, so it uses the typical gap
     median_interval = float(np.median(intervals)) if intervals else 0.0
     day_intervals = [median_interval] + intervals
 
     return np.array(list(zip(amounts, day_intervals)))
 
 
+#Finds new charges to add to a subscription that already exists
 def resolve_group_links(sorted_txns: list, existing_subscription_id: int | None) -> tuple:
     if existing_subscription_id is None:
         return None, []
@@ -33,6 +38,7 @@ def resolve_group_links(sorted_txns: list, existing_subscription_id: int | None)
     return existing_subscription_id, unlinked
 
 
+#Finds subscriptions in a user's transactions and saves them
 async def run_clustering(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
     txn_result = await db.execute(select(Transaction).where(Transaction.plaid_item_id.in_(plaid_item_ids)))
     all_txns = list(txn_result.scalars().all())
@@ -66,6 +72,7 @@ async def run_clustering(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
     transactions_linked = 0
     discovery_groups: dict[str, list[Transaction]] = {}
 
+    #Only merchants without a subscription go through DBSCAN
     for name, sorted_txns in eligible_groups.items():
         canonical_merchant = raw_name_to_merchant[name]
         existing_subscription_id = subscription_id_by_merchant_id.get(canonical_merchant.id)
@@ -81,6 +88,7 @@ async def run_clustering(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
     group_features = {name: build_group_features(txns) for name, txns in discovery_groups.items()}
 
     if group_features:
+        #Scales amounts and days so neither one dominates
         scaler = StandardScaler()
         scaler.fit(np.vstack(list(group_features.values())))
 
@@ -89,6 +97,7 @@ async def run_clustering(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
             labels = DBSCAN(eps=EPS, min_samples=MIN_SAMPLES).fit_predict(scaled)
 
             for cluster_label in sorted(set(labels)):
+                #DBSCAN labels charges that don't fit any group as -1
                 if cluster_label == -1:
                     continue
                 member_txns = [t for t, label in zip(sorted_txns, labels) if label == cluster_label]
@@ -102,6 +111,7 @@ async def run_clustering(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
                         db.add(subscription)
                         await db.flush()
                     subscriptions_created += 1
+                #Another run already created this subscription, so reuse it
                 except IntegrityError:
                     result = await db.execute(
                         select(Subscription).where(

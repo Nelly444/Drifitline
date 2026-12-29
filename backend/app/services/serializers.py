@@ -1,6 +1,7 @@
 from app.models import Transaction
 
 
+#Converts a transaction into JSON-ready data
 def serialize_transaction(txn: Transaction, merchant_name: str) -> dict:
     return {
         "id": txn.id,

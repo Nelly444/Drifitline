@@ -13,11 +13,13 @@ logger = logging.getLogger(__name__)
 POLL_INTERVAL_SECONDS = 20
 
 
+#Runs the pipeline for every linked bank and sends alerts to its owner
 async def scheduled_pipeline_run() -> None:
     async with async_session() as db:
         try:
             result = await db.execute(select(PlaidItem))
             plaid_items = result.scalars().all()
+        #One bank failing shouldn't stop the others
         except Exception:
             logger.exception("Scheduled pipeline run failed to load plaid items")
             return

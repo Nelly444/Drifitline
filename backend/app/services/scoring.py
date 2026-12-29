@@ -7,9 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Subscription, Transaction
 from app.services.forecasting import expected_next_date, forecast_amount, score
 
+#A charge needs 2 earlier charges before it can be scored
 MIN_HISTORY = 2
 
 
+#Scores each charge using only the charges before it
 def score_subscription_history(sorted_txns: list) -> tuple[float, date]:
     for i in range(MIN_HISTORY, len(sorted_txns)):
         history = [float(t.amount) for t in sorted_txns[:i]]
@@ -26,10 +28,12 @@ def score_subscription_history(sorted_txns: list) -> tuple[float, date]:
     return round(forecast_next_amount, 2), expected_next_date(full_dates)
 
 
+#Skips charges that were already flagged so users don't get repeat alerts
 def newly_flagged_since(before_by_id: dict[int, bool], txns: list) -> list:
     return [t for t in txns if t.is_drift and not before_by_id.get(t.id, False)]
 
 
+#Updates forecasts and flags unusual prices for a user's subscriptions
 async def run_scoring(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
     sub_result = await db.execute(select(Subscription).where(Subscription.plaid_item_id.in_(plaid_item_ids)))
     subscriptions = list(sub_result.scalars().all())

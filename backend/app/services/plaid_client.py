@@ -34,6 +34,7 @@ def _get_client() -> plaid_api.PlaidApi:
     return plaid_api.PlaidApi(plaid.ApiClient(configuration))
 
 
+#Links a fake test bank to the user
 async def create_sandbox_item(db: AsyncSession, user_id: uuid.UUID) -> PlaidItem:
     client = _get_client()
 
@@ -44,6 +45,7 @@ async def create_sandbox_item(db: AsyncSession, user_id: uuid.UUID) -> PlaidItem
             options=SandboxPublicTokenCreateRequestOptions(override_username="user_transactions_dynamic"),
         )
     )
+    #Swaps the temporary public token for a permanent access token
     exchange_response = client.item_public_token_exchange(
         ItemPublicTokenExchangeRequest(public_token=public_token_response.public_token)
     )
@@ -59,12 +61,14 @@ async def create_sandbox_item(db: AsyncSession, user_id: uuid.UUID) -> PlaidItem
     return plaid_item
 
 
+#Fetches transactions from Plaid and saves the new ones
 async def sync_transactions(db: AsyncSession, plaid_item: PlaidItem) -> int:
     client = _get_client()
     access_token = decrypt(plaid_item.access_token)
     cursor = None
     added = []
 
+    #Plaid returns results in pages, so keep going until the last one
     while True:
         kwargs = {"access_token": access_token}
         if cursor is not None:
@@ -87,6 +91,7 @@ async def sync_transactions(db: AsyncSession, plaid_item: PlaidItem) -> int:
     if not new_txns:
         return 0
 
+    #Makes names messy on purpose because sandbox names are too clean
     noisy_name_by_txn_id = {txn.transaction_id: inject_noise(txn.merchant_name or txn.name) for txn in new_txns}
     unique_names = set(noisy_name_by_txn_id.values())
 
@@ -94,6 +99,7 @@ async def sync_transactions(db: AsyncSession, plaid_item: PlaidItem) -> int:
     merchant_by_name = {m.raw_name: m for m in merchant_result.scalars().all()}
 
     missing_names = unique_names - merchant_by_name.keys()
+    #Adds new merchants and skips any that another sync just added
     if missing_names:
         await db.execute(
             pg_insert(Merchant)

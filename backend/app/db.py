@@ -11,6 +11,7 @@ settings = get_settings()
 _LIBPQ_ONLY_QUERY_KEYS = {"sslmode", "channel_binding"}
 
 
+#Removes URL options asyncpg doesn't support and turns on SSL separately
 def _async_engine_url_and_connect_args(database_url: str) -> tuple[str, dict]:
     parts = urlsplit(database_url)
     query_pairs = parse_qsl(parts.query)
@@ -30,6 +31,7 @@ class Base(DeclarativeBase):
     pass
 
 
+#Gives each request its own database session
 async def get_db():
     async with async_session() as session:
         yield session

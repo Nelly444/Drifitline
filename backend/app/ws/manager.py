@@ -3,6 +3,7 @@ import uuid
 from fastapi import WebSocket
 
 
+#Tracks each user's open browser tabs so they can receive live alerts
 class ConnectionManager:
     def __init__(self) -> None:
         self.active: dict[uuid.UUID, set[WebSocket]] = {}
@@ -18,6 +19,7 @@ class ConnectionManager:
         if not sockets:
             del self.active[user_id]
 
+    #Sends a message to every open tab and drops any that fail
     async def broadcast_to_user(self, user_id: uuid.UUID, message: dict) -> None:
         for websocket in list(self.active.get(user_id, ())):
             try:

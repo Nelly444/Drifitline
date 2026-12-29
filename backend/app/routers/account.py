@@ -6,6 +6,7 @@ from app.models import User
 router = APIRouter(prefix="/users", tags=["users"])
 
 
+#Deletes the logged in user's account
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_me(
     user: User = Depends(current_active_user),

@@ -3,6 +3,7 @@ from collections import defaultdict
 
 from fastapi import HTTPException, Request, status
 
+#Kept in memory, so limits reset when the server restarts
 _hits: dict[str, list[float]] = defaultdict(list)
 
 
@@ -10,6 +11,7 @@ def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+#Limits requests per IP address and route within a time window
 def rate_limit(max_requests: int, window_seconds: int = 60):
     async def dependency(request: Request) -> None:
         key = f"{_client_key(request)}:{request.url.path}"

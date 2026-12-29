@@ -25,6 +25,7 @@ from app.models import Merchant, PlaidItem, Subscription
 from app.services.plaid_client import _get_client
 
 
+#Picks a subscription and a price 1.5 times its forecast
 async def pick_target(db) -> tuple[str, float]:
     result = await db.execute(
         select(Subscription, Merchant)

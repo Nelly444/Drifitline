@@ -26,6 +26,7 @@ SUBSCRIPTION_MERCHANTS = [
 ONE_OFF_MERCHANTS = ["Target", "Starbucks", "Amazon", "Uber", "Chipotle"]
 
 
+#A fake transaction that also stores the correct answer
 @dataclass
 class SyntheticTxn:
     posted_date: date
@@ -38,6 +39,7 @@ class SyntheticTxn:
     is_drift: bool = False
 
 
+#Creates fake subscriptions and one-off purchases with known answers
 def generate_dataset(rng: random.Random, n_subscriptions=6, occurrences_per_sub=10, n_noise=40) -> list[SyntheticTxn]:
     start = date(2023, 1, 1)
     txns: list[SyntheticTxn] = []
@@ -52,9 +54,10 @@ def generate_dataset(rng: random.Random, n_subscriptions=6, occurrences_per_sub=
             jitter_days = rng.randint(-2, 2)
             txn_date = start + timedelta(days=interval * i + jitter_days)
             amount = base_amount
+            #The last charge of each subscription is a 15% price increase
             is_hike = i == occurrences_per_sub - 1
             if is_hike:
-                amount = round(base_amount * 1.15, 2)  # late price hike, still the same subscription
+                amount = round(base_amount * 1.15, 2)  #Late price hike, still the same subscription
             raw_name = inject_noise(merchant, rng=rng)
             txns.append(SyntheticTxn(txn_date, amount, raw_name, sub_id, true_is_drift=is_hike))
 
@@ -68,6 +71,7 @@ def generate_dataset(rng: random.Random, n_subscriptions=6, occurrences_per_sub=
     return txns
 
 
+#Runs the app's matching and clustering steps without a database
 def run_pipeline(txns: list[SyntheticTxn]) -> dict[int, tuple | None]:
     mapping = normalize_merchants([t.raw_merchant_name for t in txns])
 
@@ -110,6 +114,7 @@ def run_forecasting(txns: list[SyntheticTxn], predicted: dict[int, tuple | None]
         score_subscription_history(sorted_members)
 
 
+#Measures how many flags were right (precision) and how many increases were caught (recall)
 def evaluate_drift(txns: list[SyntheticTxn]) -> dict:
     tp = sum(1 for t in txns if t.true_is_drift and t.is_drift)
     fp = sum(1 for t in txns if not t.true_is_drift and t.is_drift)
@@ -122,6 +127,7 @@ def evaluate_drift(txns: list[SyntheticTxn]) -> dict:
     return {"precision": precision, "recall": recall, "f1": f1, "true_positives": tp, "false_positives": fp, "false_negatives": fn}
 
 
+#Measures how well charges were grouped into subscriptions
 def evaluate(txns: list[SyntheticTxn], predicted: dict[int, tuple | None]) -> dict:
     label_ids: dict[tuple, int] = {}
 
@@ -141,6 +147,7 @@ def evaluate(txns: list[SyntheticTxn], predicted: dict[int, tuple | None]) -> di
     for members in true_groups.values():
         pred_keys = [predicted[id(t)] for t in members]
         top_key, top_count = Counter(pred_keys).most_common(1)[0]
+        #A subscription counts as found if 80% of its charges are grouped together
         if top_key is not None and top_count / len(members) >= 0.8:
             correctly_identified += 1
 
