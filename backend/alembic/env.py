@@ -7,27 +7,27 @@ from alembic import context
 
 from app.config import get_settings
 from app.db import Base
-from app import models  # noqa: F401 - registers models on Base.metadata
+from app import models  #noqa: F401 - Registers models on Base.metadata
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
+#This is the Alembic Config object, which provides
+#access to the values within the .ini file in use.
 config = context.config
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
+#Interpret the config file for Python logging.
+#This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Alembic needs a sync driver; the app uses asyncpg, so swap it for psycopg2 here only.
+#Alembic needs a sync driver; the app uses asyncpg, so swap it for psycopg2 here only.
 sync_url = get_settings().DATABASE_URL.replace("+asyncpg", "+psycopg2")
 config.set_main_option("sqlalchemy.url", sync_url)
 
 target_metadata = Base.metadata
 
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
+#Other values from the config, defined by the needs of env.py,
+#can be acquired:
+#my_important_option = config.get_main_option("my_important_option")
+#... etc.
 
 
 def run_migrations_offline() -> None:

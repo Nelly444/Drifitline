@@ -1,5 +1,6 @@
 import random
 
+#Turns clean names into messy ones, like "Netflix" into "NETF*SUBSCRIPTION"
 _TRANSFORMS = [
     lambda name: name.upper().replace(" ", "").replace(",", "") + ".COM",
     lambda name: name.split()[0][:4].upper() + "*SUBSCRIPTION",

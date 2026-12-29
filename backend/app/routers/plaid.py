@@ -12,12 +12,14 @@ from app.services.tenancy import plaid_item_ids_for_user
 router = APIRouter(prefix="/plaid", tags=["plaid"])
 
 
+#Links a fake Plaid test bank to the user
 @router.post("/sandbox-link", dependencies=[Depends(rate_limit(10, 60))])
 async def sandbox_link(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item = await plaid_client.create_sandbox_item(db, user.id)
     return {"item_id": plaid_item.item_id}
 
 
+#Pulls new transactions from the most recently linked bank
 @router.post("/sync", dependencies=[Depends(rate_limit(20, 60))])
 async def sync(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     result = await db.execute(
@@ -31,6 +33,7 @@ async def sync(db: AsyncSession = Depends(get_db), user: User = Depends(current_
     return {"ingested": ingested}
 
 
+#Tells the frontend whether a bank is linked
 @router.get("/status")
 async def status(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     result = await db.execute(
@@ -42,12 +45,14 @@ async def status(db: AsyncSession = Depends(get_db), user: User = Depends(curren
     return {"connected": True, "linked_at": plaid_item.created_at.isoformat()}
 
 
+#Unlinks the user's banks and deletes their data
 @router.delete("/item", dependencies=[Depends(rate_limit(10, 60))])
 async def disconnect(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)
     if not plaid_item_ids:
         raise HTTPException(status_code=400, detail="No Plaid item linked.")
 
+    #Deleted first because transactions reference the other two tables
     await db.execute(delete(Transaction).where(Transaction.plaid_item_id.in_(plaid_item_ids)))
     await db.execute(delete(Subscription).where(Subscription.plaid_item_id.in_(plaid_item_ids)))
     await db.execute(delete(PlaidItem).where(PlaidItem.id.in_(plaid_item_ids)))

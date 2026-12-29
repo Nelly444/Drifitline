@@ -6,6 +6,7 @@ from app.services import clustering, plaid_client, scoring
 from app.services.serializers import serialize_transaction
 
 
+#Fetches transactions, finds subscriptions, checks prices and builds alerts for one bank
 async def run_pipeline(db: AsyncSession, plaid_item: PlaidItem) -> dict:
     ingested = await plaid_client.sync_transactions(db, plaid_item)
     clustering_result = await clustering.run_clustering(db, [plaid_item.id])

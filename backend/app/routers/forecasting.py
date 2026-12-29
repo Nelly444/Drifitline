@@ -10,6 +10,7 @@ from app.services.tenancy import plaid_item_ids_for_user
 router = APIRouter(prefix="/forecasting", tags=["forecasting"])
 
 
+#Runs forecasting and price checks on demand
 @router.post("/run")
 async def run(db: AsyncSession = Depends(get_db), user: User = Depends(current_active_user)):
     plaid_item_ids = await plaid_item_ids_for_user(db, user.id)

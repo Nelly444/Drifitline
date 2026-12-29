@@ -7,8 +7,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
+#A recurring charge found in a linked bank
 class Subscription(Base):
     __tablename__ = "subscriptions"
+    #Prevents duplicate subscriptions for the same bank and merchant
     __table_args__ = (UniqueConstraint("plaid_item_id", "merchant_id", name="uq_subscriptions_plaid_item_merchant"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)

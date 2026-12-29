@@ -3,6 +3,7 @@ from cryptography.fernet import Fernet
 from app.config import get_settings
 
 
+#Fernet uses one secret key to encrypt and decrypt Plaid tokens
 def _fernet() -> Fernet:
     return Fernet(get_settings().ENCRYPTION_KEY.encode())
 

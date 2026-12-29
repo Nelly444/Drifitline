@@ -11,6 +11,7 @@ from app.services.scheduler import create_scheduler
 from app.ws import router as ws
 
 
+#Starts the scheduler with the app and stops it on shutdown
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     scheduler = create_scheduler()
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Driftline", lifespan=lifespan)
 
+#Only allows browser requests from our frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[get_settings().FRONTEND_ORIGIN],
@@ -28,12 +30,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+#Sign up is limited to 5 requests per minute
 app.include_router(
     fastapi_users.get_register_router(UserRead, UserCreate),
     prefix="/auth",
     tags=["auth"],
     dependencies=[Depends(rate_limit(5, 60))],
 )
+#Login is limited to 10 requests per minute
 app.include_router(
     fastapi_users.get_auth_router(auth_backend),
     prefix="/auth/jwt",
@@ -50,6 +54,7 @@ app.include_router(dashboard.router)
 app.include_router(ws.router)
 
 
+#Confirms the server is running
 @app.get("/health")
 def health():
     return {"status": "ok"}
