@@ -1,8 +1,7 @@
 """
-Synthetic ground-truth evaluation harness (PRD: "Honesty in evaluation" - no public
-labeled dataset exists for "is this a forgotten subscription", so this fabricates one
-with known labels). Runs entirely in-memory against the real merchant_matching +
-clustering pipeline; never touches the actual `transactions` table.
+Purpose: measure how accurate the app is, using made-up data with known answers.
+Does: creates fake charges, groups and scores them, then prints the results.
+Runs in memory, so the database is never touched.
 """
 
 import random
@@ -99,8 +98,7 @@ def run_pipeline(txns: list[SyntheticTxn]) -> dict[int, tuple | None]:
 
 
 def run_forecasting(txns: list[SyntheticTxn], predicted: dict[int, tuple | None]) -> None:
-    """Mutates each scoreable txn's .expected_amount/.deviation_pct/.is_drift in place,
-    using the exact same walk-forward scorer the real DB pipeline uses."""
+    """Scores each group's charges the same way the real app does."""
     clusters: dict[tuple, list[SyntheticTxn]] = defaultdict(list)
     for t in txns:
         key = predicted[id(t)]

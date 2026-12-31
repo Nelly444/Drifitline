@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
-#A bank connection that belongs to one user
+#This is a Plaid item linked to a user
 class PlaidItem(Base):
     __tablename__ = "plaid_items"
 

@@ -34,13 +34,15 @@ async def list_subscriptions(db: AsyncSession = Depends(get_db), user: User = De
 
     sub_result = await db.execute(select(Subscription).where(Subscription.plaid_item_id.in_(plaid_item_ids)))
     subscriptions = list(sub_result.scalars().all())
-
+    #Map merchant IDs to their subscription
     merchant_ids = {sub.merchant_id for sub in subscriptions}
     merchant_result = await db.execute(select(Merchant).where(Merchant.id.in_(merchant_ids)))
     merchants_by_id = {m.id: m for m in merchant_result.scalars().all()}
 
     sub_ids = [sub.id for sub in subscriptions]
     latest_by_sub_id: dict[int, Transaction] = {}
+
+    #Fetch the latest transaction for each subscription
     if sub_ids:
         txn_result = await db.execute(
             select(Transaction)
@@ -52,6 +54,7 @@ async def list_subscriptions(db: AsyncSession = Depends(get_db), user: User = De
             latest_by_sub_id.setdefault(txn.subscription_id, txn)
 
     out = []
+    #Map subscription IDs to their latest transaction
     for sub in subscriptions:
         latest = latest_by_sub_id.get(sub.id)
         merchant = merchants_by_id.get(sub.merchant_id)

@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import WebSocket
 
+#Goal: Opens the WebSocket and checks the login token
 
 #Tracks each user's open browser tabs so they can receive live alerts
 class ConnectionManager:

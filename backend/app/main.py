@@ -20,12 +20,13 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 
+#Create the FastAPI app and starts the scheduler
 app = FastAPI(title="Driftline", lifespan=lifespan)
 
 #Only allows browser requests from our frontend
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[get_settings().FRONTEND_ORIGIN],
+    CORSMiddleware, 
+    allow_origins=[get_settings().FRONTEND_ORIGIN], #Allow requests from the frontend
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -44,9 +45,12 @@ app.include_router(
     tags=["auth"],
     dependencies=[Depends(rate_limit(10, 60))],
 )
+
+#User account management
 app.include_router(account.router)
 app.include_router(fastapi_users.get_users_router(UserRead, UserUpdate), prefix="/users", tags=["users"])
 
+#Plaid integration
 app.include_router(plaid.router)
 app.include_router(clustering.router)
 app.include_router(forecasting.router)
