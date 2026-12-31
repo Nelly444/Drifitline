@@ -1,11 +1,6 @@
 """
-Phase 2 derisking step (non-negotiable per driftline-roadmap.md): build intuition for
-DBSCAN eps/min_samples on a tiny hand-crafted example before touching real data.
-
-One fake merchant, 26 hand-crafted transactions: a genuine ~monthly $15.99 subscription
-plus a handful of one-off noise charges at unrelated amounts/intervals. Features are
-[amount, day_interval_since_previous_charge_at_this_merchant], StandardScaled since
-DBSCAN is distance-based and the two features live on very different raw scales.
+Purpose: early experiment to choose the DBSCAN settings.
+Does: groups 26 sample charges and saves two charts to scripts/output.
 """
 
 import matplotlib

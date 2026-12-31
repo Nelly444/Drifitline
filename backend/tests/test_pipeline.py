@@ -5,18 +5,18 @@ import pytest
 
 from app.services.pipeline import run_pipeline
 
-
+#Fake merchant class for testing
 class FakeMerchant:
     def __init__(self, id, normalized_name):
         self.id = id
         self.normalized_name = normalized_name
 
-
+#Fake plaid item class for testing
 class FakePlaidItem:
     def __init__(self, id):
         self.id = id
 
-
+#Fake transaction class for testing
 class FakeTxn:
     def __init__(self, id, merchant_id, amount, posted_date, is_drift=True):
         self.id = id
@@ -27,7 +27,7 @@ class FakeTxn:
         self.deviation_pct = 42.0
         self.is_drift = is_drift
 
-
+#Fake scalars class for testing
 class FakeScalars:
     def __init__(self, items):
         self._items = items
@@ -35,7 +35,7 @@ class FakeScalars:
     def all(self):
         return self._items
 
-
+#Fake result class for testing
 class FakeResult:
     def __init__(self, items):
         self._items = items
@@ -43,7 +43,7 @@ class FakeResult:
     def scalars(self):
         return FakeScalars(self._items)
 
-
+#Fake database class for testing
 class FakeDB:
     def __init__(self, merchants):
         self.merchants = merchants
@@ -51,7 +51,7 @@ class FakeDB:
     async def execute(self, query):
         return FakeResult(self.merchants)
 
-
+#This is a test for the pipeline
 @pytest.mark.asyncio
 async def test_chains_sync_clustering_scoring_and_serializes_new_alerts():
     merchant = FakeMerchant(id=1, normalized_name="NETFLIX INC")
@@ -59,6 +59,7 @@ async def test_chains_sync_clustering_scoring_and_serializes_new_alerts():
     plaid_item = FakePlaidItem(id=7)
     db = FakeDB(merchants=[merchant])
 
+    #Mock the database call
     with (
         patch("app.services.pipeline.plaid_client.sync_transactions", new=AsyncMock(return_value=3)) as mock_sync,
         patch(
@@ -78,6 +79,7 @@ async def test_chains_sync_clustering_scoring_and_serializes_new_alerts():
     ):
         result = await run_pipeline(db, plaid_item)
 
+    #Assert the mocked calls
     mock_sync.assert_awaited_once_with(db, plaid_item)
     mock_clustering.assert_awaited_once_with(db, [7])
     mock_scoring.assert_awaited_once_with(db, [7])

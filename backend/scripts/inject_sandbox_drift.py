@@ -1,15 +1,10 @@
 """
-Phase 5 verification helper: inject a fake new transaction into the linked Plaid
-sandbox item via /sandbox/transactions/create, so the scheduled pipeline has real
-new data to pick up and (ideally) flag as drift on its next poll. This endpoint
-only works against the user_transactions_dynamic sandbox test user (which
-create_sandbox_item() already hardcodes) and simulates a transactions/refresh
-call, so the injected transaction shows up as `added` on the next transactions_sync.
+Purpose: create a price increase to test alerts.
+Does: adds a fake charge to the newest linked Plaid sandbox bank.
 
 Usage:
-  python scripts/inject_sandbox_drift.py                       # auto-picks a
-    subscribed merchant with a real forecast and injects at 1.5x that forecast
-  python scripts/inject_sandbox_drift.py "Netflix" 45.00        # explicit merchant + amount
+  python scripts/inject_sandbox_drift.py                    # picks a subscription, charges 1.5x
+  python scripts/inject_sandbox_drift.py "Netflix" 45.00    # your merchant and amount
 """
 
 import asyncio
@@ -41,7 +36,7 @@ async def pick_target(db) -> tuple[str, float]:
     forecast = abs(float(subscription.forecast_amount))
     return merchant.raw_name, round(forecast * 1.5, 2)
 
-
+#Main function to run the script
 async def main():
     async with async_session() as db:
         result = await db.execute(select(PlaidItem).order_by(PlaidItem.id.desc()).limit(1))

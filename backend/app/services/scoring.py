@@ -38,10 +38,10 @@ async def run_scoring(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
     sub_result = await db.execute(select(Subscription).where(Subscription.plaid_item_id.in_(plaid_item_ids)))
     subscriptions = list(sub_result.scalars().all())
 
+    #Map subscription IDs to their transactions
     transactions_scored = 0
     flagged_as_drift = 0
     newly_flagged: list = []
-
     sub_ids = [s.id for s in subscriptions]
     txns_by_sub_id: dict[int, list] = defaultdict(list)
     if sub_ids:
@@ -51,6 +51,7 @@ async def run_scoring(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
         for txn in txn_result.scalars().all():
             txns_by_sub_id[txn.subscription_id].append(txn)
 
+    #Score each subscription's transaction history
     for subscription in subscriptions:
         txns = txns_by_sub_id.get(subscription.id, [])
         if len(txns) < MIN_HISTORY + 1:
@@ -69,6 +70,7 @@ async def run_scoring(db: AsyncSession, plaid_item_ids: list[int]) -> dict:
             if txn.is_drift:
                 flagged_as_drift += 1
 
+    #Commit the transaction
     await db.commit()
     return {
         "transactions_scored": transactions_scored,

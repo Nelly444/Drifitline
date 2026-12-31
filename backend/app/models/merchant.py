@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
-#A company name, shared by all users
+#This is a merchant class that is used to represent a merchant in the system
 class Merchant(Base):
     __tablename__ = "merchants"
 

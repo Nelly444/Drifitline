@@ -6,7 +6,7 @@ from fastapi import HTTPException, Request, status
 #Kept in memory, so limits reset when the server restarts
 _hits: dict[str, list[float]] = defaultdict(list)
 
-
+#Returns a unique key for the client making the request, based on their IP address
 def _client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
-#A single charge from a linked bank
+#This is a single charge from a linked bank
 class Transaction(Base):
     __tablename__ = "transactions"
 
@@ -15,7 +15,7 @@ class Transaction(Base):
     plaid_transaction_id: Mapped[str] = mapped_column(unique=True)
     merchant_id: Mapped[int] = mapped_column(ForeignKey("merchants.id"))
     #Empty when the charge isn't part of a subscription
-    subscription_id: Mapped[int | None] = mapped_column(ForeignKey("subscriptions.id"))
+    subscription_id: Mapped[int | None] = mapped_column(ForeignKey("subscriptions.id")) # This is the ID of the subscription associated with the transaction
     plaid_item_id: Mapped[int] = mapped_column(ForeignKey("plaid_items.id"), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     posted_date: Mapped[date] = mapped_column(Date)

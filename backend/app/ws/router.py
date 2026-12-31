@@ -10,7 +10,7 @@ from app.ws.manager import manager
 router = APIRouter(tags=["ws"])
 
 AUTH_TIMEOUT_SECONDS = 5
-
+#Goal: Opens the WebSocket and checks the login token
 
 #Sends live price alerts to the browser
 @router.websocket("/ws/alerts")

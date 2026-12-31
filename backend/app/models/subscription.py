@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 
-#A recurring charge found in a linked bank
+#This is a recurring charge found in a linked bank
 class Subscription(Base):
     __tablename__ = "subscriptions"
     #Prevents duplicate subscriptions for the same bank and merchant
